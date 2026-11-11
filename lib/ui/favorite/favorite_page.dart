@@ -32,7 +32,11 @@ class FavoritesPage extends ConsumerWidget {
               hasScrollBody: false,
               child: _EmptyFavorites(),
             )
-          else
+          else ...[
+            SliverToBoxAdapter(
+              child: PlaylistPlaybackButtons(tracks: tracks),
+            ),
+
             SliverList.builder(
               itemCount: tracks.length,
               itemBuilder: (context, index) {
@@ -46,11 +50,13 @@ class FavoritesPage extends ConsumerWidget {
                     index: index,
                     showIndex: false,
                     tracks: tracks,
-                    onDismissed: () => ref.read(favoritesRepositoryProvider).toggle(track.id),
+                    onDismissed: () =>
+                        ref.read(favoritesRepositoryProvider).toggle(track.id),
                   ),
                 );
               },
             ),
+          ],
         ],
       ),
     );

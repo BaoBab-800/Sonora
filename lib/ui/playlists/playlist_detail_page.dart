@@ -68,7 +68,7 @@ class _PlaylistDetailView extends ConsumerWidget {
           ),
 
           SliverToBoxAdapter(
-            child: _PlaylistActions(tracks: tracks),
+            child: PlaylistPlaybackButtons(tracks: tracks),
           ),
 
           _PlaylistTrackList(
@@ -144,10 +144,11 @@ class PlaylistHeader extends StatelessWidget {
   }
 }
 
-class _PlaylistActions extends ConsumerWidget {
+class PlaylistPlaybackButtons extends ConsumerWidget {
   final List<Track> tracks;
 
-  const _PlaylistActions({
+  const PlaylistPlaybackButtons({
+    super.key,
     required this.tracks,
   });
 
