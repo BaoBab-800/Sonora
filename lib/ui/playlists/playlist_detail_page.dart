@@ -5,8 +5,10 @@ import 'package:sonora/core/theme/theme.dart';
 import 'package:sonora/core/l10n/l10n.dart';
 import 'package:sonora/core/providers/playlist_providers.dart';
 import 'package:sonora/core/providers/track_providers.dart';
+import 'package:sonora/core/providers/player_providers.dart';
 
 import 'package:sonora/data/player_controller/track.dart';
+import 'package:sonora/data/player_engine/player_status.dart';
 
 import 'player_supporter.dart';
 
@@ -63,6 +65,10 @@ class _PlaylistDetailView extends ConsumerWidget {
               size: 48,
               color: context.colors.onPrimaryContainer,
             ),
+          ),
+
+          SliverToBoxAdapter(
+            child: _PlaylistActions(tracks: tracks),
           ),
 
           _PlaylistTrackList(
@@ -133,6 +139,57 @@ class PlaylistHeader extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PlaylistActions extends ConsumerWidget {
+  final List<Track> tracks;
+
+  const _PlaylistActions({
+    required this.tracks,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isPlaying = ref.watch(
+      currentPlayerStateProvider.select((s) {
+        final state = s.value;
+        if (state == null) return false;
+        return state.status == PlayerStatus.playing && hasQueue(state, tracks);
+      }),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: tracks.isEmpty
+                  ? null
+                  : () => toggleQueuePlayback(ref, tracks),
+              icon: Icon(
+                isPlaying
+                    ? Icons.pause_rounded
+                    : Icons.play_arrow_rounded,
+              ),
+              label: Text(context.l10n.play),
+            ),
+          ),
+
+          const SizedBox(width: 12),
+          Expanded(
+            child: FilledButton.tonalIcon(
+              onPressed: tracks.isEmpty
+                  ? null
+                  : () => playTrack(ref, List.of(tracks)..shuffle(), 0),
+              icon: const Icon(Icons.shuffle_rounded),
+              label: Text(context.l10n.mix),
+            ),
+          ),
+        ],
       ),
     );
   }
