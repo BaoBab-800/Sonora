@@ -58,7 +58,8 @@ class PlayerManager {
 
     final controller = _players[id];
     if (controller == null) {
-      throw PlayerNotFoundException(id);
+      // A repeated removal can race with UI actions. Treat it as a no-op.
+      return;
     }
 
     await _subscriptions[id]?.cancel();

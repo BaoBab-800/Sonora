@@ -31,6 +31,7 @@ class _HomePlayerSectionState extends ConsumerState<HomePlayerSection> {
   StreamSubscription<Map<String, ControllerState>>? _managerSubscription;
   ControllerState _state = const ControllerState();
   bool _isLoadingLibrary = false;
+  bool _isRemovingPlayer = false;
   bool _isSeeking = false;
   double _seekPosition = 0;
   String? _error;
@@ -69,25 +70,35 @@ class _HomePlayerSectionState extends ConsumerState<HomePlayerSection> {
   }
 
   Future<void> _removeSelectedPlayer() async {
+    if (_isRemovingPlayer) return;
     final id = ref.read(selectedPlayerIdProvider);
     if (id == null) return;
 
-    await _playerSubscription?.cancel();
-    _playerSubscription = null;
+    _isRemovingPlayer = true;
+    final manager = ref.read(playerManagerProvider);
 
-    await bootstrap.audioHandler.attachController(null);
-    await ref.read(playerManagerProvider).removePlayer(id);
-    if (!mounted) return;
+    try {
+      await _playerSubscription?.cancel();
+      _playerSubscription = null;
 
-    setState(() {
-      ref.read(selectedPlayerIdProvider.notifier).state = null;
-      _state = const ControllerState();
-    });
-    await bootstrap.audioHandler.attachController(null);
+      // Detach and clear selection before disposing the controller.
+      await bootstrap.audioHandler.attachController(null);
+      if (ref.read(selectedPlayerIdProvider) == id) {
+        ref.read(selectedPlayerIdProvider.notifier).state = null;
+      }
+      if (manager.getPlayer(id) != null) {
+        await manager.removePlayer(id);
+      }
 
-    final remaining = ref.read(playerManagerProvider).playerIds;
-    if (remaining.isNotEmpty) {
-      ref.read(selectedPlayerIdProvider.notifier).state = remaining.first;
+      if (!mounted) return;
+      setState(() => _state = const ControllerState());
+
+      final remaining = manager.playerIds;
+      if (remaining.isNotEmpty && ref.read(selectedPlayerIdProvider) == null) {
+        ref.read(selectedPlayerIdProvider.notifier).state = remaining.first;
+      }
+    } finally {
+      _isRemovingPlayer = false;
     }
   }
 
@@ -272,7 +283,7 @@ class _HomePlayerSectionState extends ConsumerState<HomePlayerSection> {
 
                 IconButton(
                   tooltip: context.l10n.removeCurrentPlayer,
-                  onPressed: ref.watch(selectedPlayerIdProvider) == null ? null : _removeSelectedPlayer,
+                  onPressed: ref.watch(selectedPlayerIdProvider) == null || _isRemovingPlayer ? null : _removeSelectedPlayer,
                   icon: const Icon(Icons.delete_outline),
                 ),
               ],
