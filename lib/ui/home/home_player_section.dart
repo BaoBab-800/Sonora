@@ -40,9 +40,14 @@ class _HomePlayerSectionState extends ConsumerState<HomePlayerSection> {
   void initState() {
     super.initState();
     final initialId = ref.read(selectedPlayerIdProvider);
+
     if (initialId != null) {
       _selectPlayer(initialId);
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadDeviceMusic();
+    });
   }
 
   IPlayerController? _currentPlayer() {
@@ -110,6 +115,7 @@ class _HomePlayerSectionState extends ConsumerState<HomePlayerSection> {
       final player = ref.read(playerManagerProvider).createPlayer();
       ref.read(selectedPlayerIdProvider.notifier).state = player.id;
       playerId = player.id;
+      await _selectPlayer(playerId);
     }
 
     setState(() {
