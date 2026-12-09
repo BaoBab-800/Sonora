@@ -5,19 +5,18 @@ class Artist {
   final String name;
   final List<String> trackIds;
 
-  const Artist({
-    required this.key,
-    required this.name,
-    required this.trackIds,
-  });
+  const Artist({required this.key, required this.name, required this.trackIds});
 
   bool get isUnknown => key == _unknownKey;
 }
 
 const _unknownKey = '';
+final _topicSuffix = RegExp(r'\s*[-–—]\s*topic$', caseSensitive: false);
+
+String _artistNameWithoutTopic(String raw) => raw.trim().replaceFirst(_topicSuffix, '').trim();
 
 String normalizeArtist(String? raw) {
-  final value = (raw ?? '').trim();
+  final value = _artistNameWithoutTopic(raw ?? '');
   if (value.isEmpty || value == '<unknown>') return _unknownKey;
   return value.toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 }
@@ -31,9 +30,10 @@ List<Artist> groupByArtist(List<Track> tracks) {
   final artists = groups.entries.map((e) {
     final counts = <String, int>{};
     for (final t in e.value) {
-      final n = (t.artist ?? '').trim();
+      final n = _artistNameWithoutTopic(t.artist ?? '');
       counts[n] = (counts[n] ?? 0) + 1;
     }
+
     final name = e.key == _unknownKey
         ? 'Unknown artist'
         : counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
