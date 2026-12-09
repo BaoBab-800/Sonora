@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart' as cupertino;
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 
 import 'track.dart';
 import 'repeat_mode.dart';

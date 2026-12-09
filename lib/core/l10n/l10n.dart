@@ -1,33 +1,33 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart' as material;
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:sonora/l10n/app_localizations.dart';
 
 class L10n {
-  static const defaultLocale = Locale('en');
+  static const defaultLocale = material.Locale('en');
 
   static const supportedLocales = [
-    Locale('en'),
-    Locale('uk'),
+    material.Locale('en'),
+    material.Locale('uk'),
   ];
 
   static const localizationsDelegates = [
     AppLocalizations.delegate,
-
-    GlobalMaterialLocalizations.delegate,
     GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
+    material.GlobalMaterialLocalizations.delegate,
+    cupertino.GlobalCupertinoLocalizations.delegate,
   ];
 }
 
-extension L10nX on BuildContext {
+extension L10nX on material.BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this)!;
 }
 
-extension ThemeModeX on ThemeMode {
+extension ThemeModeX on material.ThemeMode {
   String label(AppLocalizations l10n) => switch (this) {
-    ThemeMode.system => l10n.themeSystem,
-    ThemeMode.light => l10n.themeLight,
-    ThemeMode.dark => l10n.themeDark,
+    material.ThemeMode.system => l10n.themeSystem,
+    material.ThemeMode.light => l10n.themeLight,
+    material.ThemeMode.dark => l10n.themeDark,
   };
 }

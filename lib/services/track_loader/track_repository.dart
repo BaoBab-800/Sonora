@@ -8,6 +8,11 @@ class TrackRepository {
 
   Future<void> saveAll(List<Track> tracks) async {
     final map = {for (final t in tracks) t.id: t};
+    final removedIds = _box.keys
+        .whereType<String>()
+        .where((id) => !map.containsKey(id))
+        .toList();
+    if (removedIds.isNotEmpty) await _box.deleteAll(removedIds);
     await _box.putAll(map);
   }
 

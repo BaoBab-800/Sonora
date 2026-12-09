@@ -1,11 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:hive_flutter/hive_flutter.dart';
+
 import 'package:sonora/data/artists/artist.dart';
 import 'package:sonora/data/player_controller/track.dart';
 
+import 'storage_providers.dart';
 import 'track_providers.dart';
 
 final artistsProvider = Provider<List<Artist>>((ref) {
+  final listenable = ref.watch(trackBoxProvider).listenable();
+  void listener() => ref.invalidateSelf();
+  listenable.addListener(listener);
+  ref.onDispose(() => listenable.removeListener(listener));
+
   final tracks = ref.watch(trackRepositoryProvider).getAll();
   return groupByArtist(tracks);
 });
