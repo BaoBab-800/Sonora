@@ -12,18 +12,31 @@ import '../playlists/playlist_detail_page.dart';
 import '../playlists/player_supporter.dart';
 import '../playlists/add_to_playlist_sheet.dart';
 
-class ArtistPlaylist extends ConsumerWidget {
+class ArtistPlaylist extends ConsumerStatefulWidget {
   final String artistKey;
   const ArtistPlaylist({super.key, required this.artistKey});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final artist = ref.watch(artistProvider(artistKey));
-    final tracks = ref.watch(artistTracksProvider(artistKey));
+  ConsumerState<ArtistPlaylist> createState() => _ArtistPlaylistState();
+}
+
+class _ArtistPlaylistState extends ConsumerState<ArtistPlaylist> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final artist = ref.watch(artistProvider(widget.artistKey));
+    final tracks = ref.watch(artistTracksProvider(widget.artistKey));
+    final query = _query.trim().toLowerCase();
+    final visibleTracks = query.isEmpty
+        ? tracks
+        : tracks.where(
+            (track) => '${track.title} ${track.artist ?? ''}'
+              .toLowerCase()
+              .contains(query)).toList();
     final playerState = ref.watch(currentPlayerStateProvider).value;
     final isArtistQueue = hasQueue(playerState, tracks);
-    final isPlaying =
-        isArtistQueue && playerState?.status == PlayerStatus.playing;
+    final isPlaying = isArtistQueue && playerState?.status == PlayerStatus.playing;
     final theme = Theme.of(context);
 
     final name = artist?.name ?? '';
@@ -103,6 +116,17 @@ class ArtistPlaylist extends ConsumerWidget {
                       ),
                     ],
                   ),
+
+                  const SizedBox(height: 12),
+                  TextField(
+                    onChanged: (value) => setState(() => _query = value),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: context.l10n.searchTracks,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -110,7 +134,7 @@ class ArtistPlaylist extends ConsumerWidget {
 
           SliverList(
             delegate: SliverChildBuilderDelegate((context, index) {
-              final track = tracks[index];
+              final track = visibleTracks[index];
               return Dismissible(
                 key: ValueKey(track.id),
                 direction: DismissDirection.endToStart,
@@ -127,12 +151,13 @@ class ArtistPlaylist extends ConsumerWidget {
                   child: PlaylistTrackTile(
                     track: track,
                     index: index,
+                    playbackIndex: tracks.indexOf(track),
                     showIndex: false,
                     tracks: tracks,
                   ),
                 ),
               );
-            }, childCount: tracks.length),
+            }, childCount: visibleTracks.length),
           ),
 
           const SliverToBoxAdapter(child: SizedBox(height: 96)),

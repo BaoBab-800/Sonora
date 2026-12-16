@@ -244,4 +244,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get aboutYouFoundSomething => 'Ви щось знайшли...';
+
+  @override
+  String get searchTracks => 'Пошук треків';
 }

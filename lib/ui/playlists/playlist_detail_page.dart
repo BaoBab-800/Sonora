@@ -15,10 +15,7 @@ import 'player_supporter.dart';
 class PlaylistDetailPage extends ConsumerWidget {
   final String playlistId;
 
-  const PlaylistDetailPage({
-    super.key,
-    required this.playlistId,
-  });
+  const PlaylistDetailPage({super.key, required this.playlistId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,27 +35,43 @@ class PlaylistDetailPage extends ConsumerWidget {
   }
 }
 
-class _PlaylistDetailView extends ConsumerWidget {
+class _PlaylistDetailView extends ConsumerStatefulWidget {
   final PlaylistSnapshot playlist;
 
-  const _PlaylistDetailView({
-    required this.playlist,
-  });
+  const _PlaylistDetailView({required this.playlist});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PlaylistDetailView> createState() =>
+      _PlaylistDetailViewState();
+}
+
+class _PlaylistDetailViewState extends ConsumerState<_PlaylistDetailView> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
     final trackRepo = ref.watch(trackRepositoryProvider);
 
-    final tracks = playlist.trackIds
+    final tracks = widget.playlist.trackIds
         .map(trackRepo.getById)
         .whereType<Track>()
         .toList();
+    final query = _query.trim().toLowerCase();
+    final visibleTracks = query.isEmpty
+        ? tracks
+        : tracks
+              .where(
+                (track) => '${track.title} ${track.artist ?? ''}'
+                    .toLowerCase()
+                    .contains(query),
+              )
+              .toList();
 
     return Scaffold(
       body: CustomScrollView(
         slivers: [
           PlaylistHeader(
-            name: playlist.name,
+            name: widget.playlist.name,
             trackCount: tracks.length,
             icon: Icon(
               Icons.queue_music,
@@ -67,13 +80,19 @@ class _PlaylistDetailView extends ConsumerWidget {
             ),
           ),
 
+          SliverToBoxAdapter(child: PlaylistPlaybackButtons(tracks: tracks)),
+
           SliverToBoxAdapter(
-            child: PlaylistPlaybackButtons(tracks: tracks),
+            child: _TrackSearchField(
+              onChanged: (value) => setState(() => _query = value),
+            ),
           ),
 
           _PlaylistTrackList(
-            playlistId: playlist.id,
-            tracks: tracks,
+            playlistId: widget.playlist.id,
+            tracks: visibleTracks,
+            playbackTracks: tracks,
+            canReorder: query.isEmpty,
           ),
         ],
       ),
@@ -98,12 +117,7 @@ class PlaylistHeader extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return SliverAppBar(
-      title: Text(
-        name,
-        style: const TextStyle(
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+      title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
 
       pinned: true,
       expandedHeight: 160,
@@ -113,10 +127,7 @@ class PlaylistHeader extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                colors.primaryContainer,
-                colors.surface,
-              ],
+              colors: [colors.primaryContainer, colors.surface],
             ),
           ),
 
@@ -147,10 +158,7 @@ class PlaylistHeader extends StatelessWidget {
 class PlaylistPlaybackButtons extends ConsumerWidget {
   final List<Track> tracks;
 
-  const PlaylistPlaybackButtons({
-    super.key,
-    required this.tracks,
-  });
+  const PlaylistPlaybackButtons({super.key, required this.tracks});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -172,9 +180,7 @@ class PlaylistPlaybackButtons extends ConsumerWidget {
                   ? null
                   : () => toggleQueuePlayback(ref, tracks),
               icon: Icon(
-                isPlaying
-                    ? Icons.pause_rounded
-                    : Icons.play_arrow_rounded,
+                isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
               ),
               label: Text(context.l10n.play),
             ),
@@ -199,10 +205,14 @@ class PlaylistPlaybackButtons extends ConsumerWidget {
 class _PlaylistTrackList extends ConsumerWidget {
   final String playlistId;
   final List<Track> tracks;
+  final List<Track> playbackTracks;
+  final bool canReorder;
 
   const _PlaylistTrackList({
     required this.playlistId,
     required this.tracks,
+    required this.playbackTracks,
+    required this.canReorder,
   });
 
   @override
@@ -223,11 +233,10 @@ class _PlaylistTrackList extends ConsumerWidget {
       },
 
       onReorderItem: (oldIndex, newIndex) {
-        ref.read(playlistControllerProvider).reorderTrack(
-          playlistId,
-          oldIndex,
-          newIndex,
-        );
+        if (!canReorder) return;
+        ref
+            .read(playlistControllerProvider)
+            .reorderTrack(playlistId, oldIndex, newIndex);
       },
 
       itemBuilder: (context, index) {
@@ -238,16 +247,18 @@ class _PlaylistTrackList extends ConsumerWidget {
           track: track,
           index: index,
           showIndex: true,
-          tracks: tracks,
-          trailing: ReorderableDragStartListener(
-            index: index,
-            child: const Icon(Icons.drag_handle),
-          ),
+          trailing: canReorder
+              ? ReorderableDragStartListener(
+                  index: index,
+                  child: const Icon(Icons.drag_handle),
+                )
+              : null,
+          playbackIndex: playbackTracks.indexOf(track),
+          tracks: playbackTracks,
           onDismissed: () {
-            ref.read(playlistControllerProvider).removeTrack(
-              playlistId,
-              track.id,
-            );
+            ref
+                .read(playlistControllerProvider)
+                .removeTrack(playlistId, track.id);
           },
         );
       },
@@ -258,6 +269,7 @@ class _PlaylistTrackList extends ConsumerWidget {
 class PlaylistTrackTile extends ConsumerWidget {
   final Track track;
   final int index;
+  final int? playbackIndex;
   final bool showIndex;
   final List<Track> tracks;
   final VoidCallback? onDismissed;
@@ -267,6 +279,7 @@ class PlaylistTrackTile extends ConsumerWidget {
     super.key,
     required this.track,
     required this.index,
+    this.playbackIndex,
     required this.showIndex,
     required this.tracks,
     this.onDismissed,
@@ -286,37 +299,51 @@ class PlaylistTrackTile extends ConsumerWidget {
       child: ListTile(
         leading: showIndex
             ? SizedBox(
-          width: 32,
-          child: Text(
-            '${index + 1}',
-            textAlign: TextAlign.center,
-          ),
-        ) : null,
+                width: 32,
+                child: Text('${index + 1}', textAlign: TextAlign.center),
+              )
+            : null,
 
         title: Text(
           track.title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontWeight: FontWeight.w500,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.w500),
         ),
 
         subtitle: Padding(
           padding: const EdgeInsets.only(left: 4),
           child: Text(
             track.artist ?? context.l10n.unknownArtist,
-            style: const TextStyle(
-              fontWeight: FontWeight.w300,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.w300),
           ),
         ),
 
         trailing: trailing,
-        onTap: () => playTrack(ref, tracks, index)
+        onTap: () => playTrack(ref, tracks, playbackIndex ?? index),
       ),
     );
   }
+}
+
+class _TrackSearchField extends StatelessWidget {
+  final ValueChanged<String> onChanged;
+
+  const _TrackSearchField({required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+    child: TextField(
+      onChanged: onChanged,
+      decoration: InputDecoration(
+        prefixIcon: const Icon(Icons.search),
+        hintText: context.l10n.searchTracks,
+        border: const OutlineInputBorder(),
+        isDense: true,
+      ),
+    ),
+  );
 }
 
 class _DeleteBackground extends StatelessWidget {
@@ -328,10 +355,7 @@ class _DeleteBackground extends StatelessWidget {
       color: Colors.red,
       alignment: Alignment.centerRight,
       padding: const EdgeInsets.only(right: 20),
-      child: const Icon(
-        Icons.delete,
-        color: Colors.white,
-      ),
+      child: const Icon(Icons.delete, color: Colors.white),
     );
   }
 }
@@ -342,9 +366,7 @@ class _EmptyPlaylist extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverFillRemaining(
-      child: Center(
-        child: Text(context.l10n.playlistIsEmpty),
-      ),
+      child: Center(child: Text(context.l10n.playlistIsEmpty)),
     );
   }
 }
@@ -356,9 +378,7 @@ class _PlaylistNotFound extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(),
-      body: Center(
-        child: Text(context.l10n.playlistNotFound),
-      ),
+      body: Center(child: Text(context.l10n.playlistNotFound)),
     );
   }
 }
@@ -368,27 +388,17 @@ class _LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: CircularProgressIndicator(),
-      ),
-    );
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 }
 
 class _ErrorView extends StatelessWidget {
   final Object error;
 
-  const _ErrorView({
-    required this.error,
-  });
+  const _ErrorView({required this.error});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Text('$error'),
-      ),
-    );
+    return Scaffold(body: Center(child: Text('$error')));
   }
 }

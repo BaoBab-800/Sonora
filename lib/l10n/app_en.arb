@@ -108,5 +108,6 @@
   "aboutLinks": "Links",
   "aboutGithub": "Project GitHub",
   "aboutSupport": "A penny for tea",
-  "aboutYouFoundSomething": "You found something..."
+  "aboutYouFoundSomething": "You found something...",
+  "searchTracks": "Search tracks"
 }

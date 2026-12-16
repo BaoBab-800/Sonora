@@ -244,4 +244,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutYouFoundSomething => 'You found something...';
+
+  @override
+  String get searchTracks => 'Search tracks';
 }
