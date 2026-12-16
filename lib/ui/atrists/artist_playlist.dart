@@ -10,6 +10,7 @@ import 'package:sonora/data/player_engine/player_status.dart';
 
 import '../playlists/playlist_detail_page.dart';
 import '../playlists/player_supporter.dart';
+import '../playlists/add_to_playlist_sheet.dart';
 
 class ArtistPlaylist extends ConsumerWidget {
   final String artistKey;
@@ -21,7 +22,8 @@ class ArtistPlaylist extends ConsumerWidget {
     final tracks = ref.watch(artistTracksProvider(artistKey));
     final playerState = ref.watch(currentPlayerStateProvider).value;
     final isArtistQueue = hasQueue(playerState, tracks);
-    final isPlaying = isArtistQueue && playerState?.status == PlayerStatus.playing;
+    final isPlaying =
+        isArtistQueue && playerState?.status == PlayerStatus.playing;
     final theme = Theme.of(context);
 
     final name = artist?.name ?? '';
@@ -90,7 +92,11 @@ class ArtistPlaylist extends ConsumerWidget {
                         child: FilledButton.tonalIcon(
                           onPressed: tracks.isEmpty
                               ? null
-                              : () => playTrack(ref, List.of(tracks)..shuffle(), 0),
+                              : () => playTrack(
+                                  ref,
+                                  List.of(tracks)..shuffle(),
+                                  0,
+                                ),
                           icon: const Icon(Icons.shuffle_rounded),
                           label: Text(context.l10n.mix),
                         ),
@@ -103,11 +109,20 @@ class ArtistPlaylist extends ConsumerWidget {
           ),
 
           SliverList(
-            delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                final track = tracks[index];
-                return Padding(
-                  key: ValueKey(track.id),
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final track = tracks[index];
+              return Dismissible(
+                key: ValueKey(track.id),
+                direction: DismissDirection.endToStart,
+                background: const _AddToPlaylistBackground(),
+                confirmDismiss: (_) async {
+                  await showModalBottomSheet<void>(
+                    context: context,
+                    builder: (_) => AddToPlaylistSheet(track: track),
+                  );
+                  return false;
+                },
+                child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: PlaylistTrackTile(
                     track: track,
@@ -115,10 +130,9 @@ class ArtistPlaylist extends ConsumerWidget {
                     showIndex: false,
                     tracks: tracks,
                   ),
-                );
-              },
-              childCount: tracks.length,
-            ),
+                ),
+              );
+            }, childCount: tracks.length),
           ),
 
           const SliverToBoxAdapter(child: SizedBox(height: 96)),
@@ -129,8 +143,25 @@ class ArtistPlaylist extends ConsumerWidget {
 
   String _tracksLabel(BuildContext context, int n) {
     final mod10 = n % 10, mod100 = n % 100;
-    if (mod10 == 1 && mod100 != 11) return '$n ${context.l10n.track.toLowerCase()}';
-    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return '$n ${context.l10n.tracks.toLowerCase()}';
+    if (mod10 == 1 && mod100 != 11)
+      return '$n ${context.l10n.track.toLowerCase()}';
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14))
+      return '$n ${context.l10n.tracks.toLowerCase()}';
     return '$n ${context.l10n.tracksL.toLowerCase()}';
   }
+}
+
+class _AddToPlaylistBackground extends StatelessWidget {
+  const _AddToPlaylistBackground();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    alignment: Alignment.centerRight,
+    padding: const EdgeInsets.symmetric(horizontal: 24),
+    color: Theme.of(context).colorScheme.primaryContainer,
+    child: Icon(
+      Icons.playlist_add_rounded,
+      color: Theme.of(context).colorScheme.onPrimaryContainer,
+    ),
+  );
 }
