@@ -47,4 +47,6 @@ class PlaylistRepository {
         .whereType<Track>()
         .toList();
   }
+
+  Track? resolveTrack(String trackId) => _trackRepository.getById(trackId);
 }

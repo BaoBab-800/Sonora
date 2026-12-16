@@ -81,11 +81,18 @@ class PlaylistController extends ChangeNotifier {
   Future<void> reorderTrack(String playlistId, int oldIndex, int newIndex) async {
     final playlist = _repo.getById(playlistId);
     if (playlist == null) return;
-    if (oldIndex < 0 || oldIndex >= playlist.trackIds.length) return;
-    if (newIndex < 0 || newIndex >= playlist.trackIds.length) return;
 
-    final id = playlist.trackIds.removeAt(oldIndex);
-    playlist.trackIds.insert(newIndex, id);
+    // The UI only displays tracks that still exist in the library. Reorder
+    // that same list so stale IDs don't shift the drag indices.
+    final trackIds = playlist.trackIds
+        .where((id) => _repo.resolveTrack(id) != null)
+        .toList();
+    if (oldIndex < 0 || oldIndex >= trackIds.length) return;
+    if (newIndex < 0 || newIndex >= trackIds.length) return;
+
+    final id = trackIds.removeAt(oldIndex);
+    trackIds.insert(newIndex, id);
+    playlist.trackIds = trackIds;
     playlist.updatedAt = DateTime.now();
     await playlist.save();
   }
