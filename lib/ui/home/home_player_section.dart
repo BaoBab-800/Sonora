@@ -18,6 +18,7 @@ import 'package:sonora/data/player_engine/player_status.dart';
 import 'package:sonora/services/player_controller/i_player_controller.dart';
 
 import '../playlists/add_to_playlist_sheet.dart';
+import '../widgets/track_artwork.dart';
 
 class HomePlayerSection extends ConsumerStatefulWidget {
   const HomePlayerSection({super.key});
@@ -276,7 +277,13 @@ class _HomePlayerSectionState extends ConsumerState<HomePlayerSection> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _AlbumDisc(isPlaying: isPlaying),
+                track == null
+                    ? _AlbumDisc(isPlaying: isPlaying)
+                    : TrackArtwork(
+                        track: track,
+                        size: 84,
+                        fallback: _AlbumDisc(isPlaying: isPlaying),
+                      ),
 
                 const SizedBox(width: 14),
                 Expanded(child: _TrackDetails(track: track)),

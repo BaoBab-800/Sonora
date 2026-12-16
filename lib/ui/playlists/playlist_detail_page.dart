@@ -11,6 +11,7 @@ import 'package:sonora/data/player_controller/track.dart';
 import 'package:sonora/data/player_engine/player_status.dart';
 
 import 'player_supporter.dart';
+import '../widgets/track_artwork.dart';
 
 class PlaylistDetailPage extends ConsumerWidget {
   final String playlistId;
@@ -297,12 +298,26 @@ class PlaylistTrackTile extends ConsumerWidget {
       onDismissed: (_) => onDismissed?.call(),
 
       child: ListTile(
-        leading: showIndex
-            ? SizedBox(
-                width: 32,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        minLeadingWidth: 0,
+        horizontalTitleGap: 10,
+        leading: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showIndex) ...[
+              SizedBox(
+                width: 24,
                 child: Text('${index + 1}', textAlign: TextAlign.center),
-              )
-            : null,
+              ),
+              const SizedBox(width: 6),
+            ],
+            TrackArtwork(
+              track: track,
+              size: 44,
+              fallback: TrackArtworkPlaceholder(size: 44),
+            ),
+          ],
+        ),
 
         title: Text(
           track.title,

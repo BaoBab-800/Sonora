@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:on_audio_query/on_audio_query.dart';
 
 import 'package:sonora/services/source_resolver/local_file_source_resolver.dart';
 import 'package:sonora/services/source_resolver/i_source_resolver.dart';
@@ -22,6 +25,19 @@ final deviceMusicRepositoryProvider = Provider<DeviceMusicRepository>((ref) {
 
 final trackRepositoryProvider = Provider<TrackRepository>((ref) {
   return TrackRepository(ref.watch(trackBoxProvider));
+});
+
+final trackArtworkProvider = FutureProvider.family<Uint8List?, int>((
+  ref,
+  trackId,
+) {
+  return OnAudioQuery().queryArtwork(
+    trackId,
+    ArtworkType.AUDIO,
+    format: ArtworkFormat.JPEG,
+    size: 300,
+    quality: 90,
+  );
 });
 
 final trackLoaderServiceProvider = Provider<TrackLoaderService>((ref) {
